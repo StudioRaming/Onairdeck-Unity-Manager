@@ -360,7 +360,8 @@ namespace OnAirDeck.UnityManager
         {
             string[] context;
             if (HeadContext(out context)) InstallErrorWatch.ImportFinished(Load()[0], context[0], context[1]);
-            ReimportUnchanged();
+            var head = Load();
+            ReimportUnchanged(head.Count > 0 ? head[0] : null);
             Finish("Imported " + packageName, false, ResultImported);
         }
 
@@ -390,13 +391,28 @@ namespace OnAirDeck.UnityManager
         /// re-imported, so an update packed with the same fixed time as the installed version left the old DLL loaded
         /// (MaskMaker DRM QA, Unity 2022.3, 2026-10-29). Re-imports the package's files that existed before and kept their time.
         /// </summary>
-        private static void ReimportUnchanged()
+        private static void ReimportUnchanged(string packagePath)
         {
             var before = _overwritten;
             _overwritten = null;
             if (before == null || before.Count == 0) return;
             var stale = UnityPackageArchive.UnchangedSince(PackageInstallService.ProjectRoot, before);
             if (stale.Count == 0) return;
+            // A file with an unchanged time can also hold the previous build's bytes (two builds packed with the same time):
+            // Unity left it alone, so write the package's content before the re-import (open-editor matrix, 2026-11-26).
+            if (!string.IsNullOrEmpty(packagePath))
+            {
+                try
+                {
+                    var written = UnityPackageArchive.WriteMismatchedContent(packagePath, PackageInstallService.ProjectRoot, stale);
+                    if (written.Count > 0)
+                        Debug.Log(OnAirDeckConfig.LogPrefix + "Unity kept the previous content of " + written.Count + " file(s) with an unchanged time; wrote the package's content: " + string.Join(", ", written.ToArray()));
+                }
+                catch (Exception e)
+                {
+                    Debug.LogWarning(OnAirDeckConfig.LogPrefix + "Could not check the package's files against the project: " + e.Message);
+                }
+            }
             AssetDatabase.StartAssetEditing();
             try
             {

@@ -269,6 +269,58 @@ namespace OnAirDeck.UnityManager
             return same;
         }
 
+        /// <summary>The largest asset <see cref="WriteMismatchedContent"/> writes itself (read whole into memory).</summary>
+        public const long MaxRepairBytes = 256L * 1024 * 1024;
+
+        /// <summary>
+        /// Writes the package's own content over files that an import left alone. Unity keeps a package's file times and treats an
+        /// overwritten file with an unchanged time as unchanged: two builds packed with the same fixed time but different bytes (a
+        /// DLL rebuilt on the same day, a hotfix repack) then leave the previous build on disk and loaded. Of
+        /// <paramref name="candidatePaths"/> (the package's files that exist with the time they had before the import) every file
+        /// whose SHA-256 differs from the package's is rewritten from the archive and gets the current write time, so the import
+        /// that follows sees a changed file. Returns the project paths written; empty for a malformed archive.
+        /// </summary>
+        public static List<string> WriteMismatchedContent(string unityPackagePath, string projectRoot, IEnumerable<string> candidatePaths)
+        {
+            var written = new List<string>();
+            List<PackageAsset> assets;
+            Dictionary<string, string> hashes;
+            try
+            {
+                assets = Assets(unityPackagePath);
+                hashes = AssetSha256(unityPackagePath);
+            }
+            catch (Exception e)
+            {
+                if (e is InvalidDataException || e is IOException || e is EndOfStreamException) return written;
+                throw;
+            }
+            if (assets == null || hashes == null) return written;
+            var candidates = new HashSet<string>(candidatePaths, StringComparer.OrdinalIgnoreCase);
+            var wanted = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (var asset in assets)
+            {
+                if (asset == null || asset.IsFolder || string.IsNullOrEmpty(asset.Guid)) continue;
+                var path = PathSafety.SafeRelativePath(asset.Path);
+                string expected;
+                if (path == null || !candidates.Contains(path) || !hashes.TryGetValue(asset.Guid, out expected)) continue;
+                var full = Path.Combine(projectRoot, path);
+                if (!File.Exists(full) || string.Equals(FileSha256(full), expected, StringComparison.OrdinalIgnoreCase)) continue;
+                wanted[asset.Guid] = path;
+            }
+            if (wanted.Count == 0) return written;
+            Walk(unityPackagePath,
+                (guid, leaf, size) => leaf == "asset" && wanted.ContainsKey(guid) && size <= MaxRepairBytes,
+                (guid, leaf, content) =>
+                {
+                    var full = Path.Combine(projectRoot, wanted[guid]);
+                    File.WriteAllBytes(full, content);
+                    File.SetLastWriteTimeUtc(full, DateTime.UtcNow);
+                    written.Add(wanted[guid]);
+                });
+            return written;
+        }
+
         private static int ReadFully(Stream stream, byte[] buffer, int count)
         {
             var total = 0;
