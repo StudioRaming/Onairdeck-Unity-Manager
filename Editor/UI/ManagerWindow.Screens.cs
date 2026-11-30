@@ -145,11 +145,44 @@ namespace OnAirDeck.UnityManager
             EndScreen();
         }
 
+        private const float StepBadgeSize = 20f;
+        private static GUIStyle _stepNumber;
+        private static GUIStyle _stepNumberBase;
+
+        /// <summary>The digit of a step, centered in its circle (SRStyles.Mini without padding; rebuilt when the theme rebuilds its styles).</summary>
+        private static GUIStyle StepNumberStyle()
+        {
+            if (_stepNumber == null || _stepNumberBase != SRStyles.Mini)
+            {
+                _stepNumberBase = SRStyles.Mini;
+                _stepNumber = new GUIStyle(_stepNumberBase)
+                {
+                    alignment = TextAnchor.MiddleCenter,
+                    padding = new RectOffset(0, 0, 0, 0),
+                    margin = new RectOffset(0, 0, 0, 0),
+                    fontStyle = FontStyle.Bold,
+                    wordWrap = false,
+                    clipping = TextClipping.Overflow,
+                };
+            }
+            _stepNumber.normal.textColor = SRTheme.P.TextStrong;
+            return _stepNumber;
+        }
+
         private static void DrawStep(string number, string title, string description)
         {
             using (new EditorGUILayout.HorizontalScope())
             {
-                SRGui.BadgeLayout(number, SRTone.Brand);
+                // One circle size for every step and a fixed gap: a text badge is as wide as its digit, so the three
+                // circles differed in width and the titles started at three different places, touching the circle.
+                var circle = GUILayoutUtility.GetRect(StepBadgeSize, StepBadgeSize, GUILayout.Width(StepBadgeSize), GUILayout.Height(StepBadgeSize));
+                if (Event.current.type == EventType.Repaint)
+                {
+                    var tone = SRTheme.Tone(SRTone.Brand);
+                    SRTheme.Box(circle, tone.Bg, tone.Border, StepBadgeSize * 0.5f);
+                    GUI.Label(circle, number, StepNumberStyle());
+                }
+                GUILayout.Space(SRMetrics.Space8);
                 using (new EditorGUILayout.VerticalScope())
                 {
                     GUILayout.Label(title, SRStyles.Strong);
