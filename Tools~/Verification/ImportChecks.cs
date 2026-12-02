@@ -8,7 +8,7 @@ internal static class ImportChecks
 {
     public static void Run(Action<string, Action> check)
     {
-        check("import poll: never within 15 s of the last poll, focus triggers at once after that, the 60 s poll only with the window open", PollTiming);
+        check("import poll: never within 15 s of the last poll, focus triggers at once after that, the periodic poll only with the window open and the editor in front, 60 -> 120 -> 300 s after empty answers", PollTiming);
         check("import poll: blocked while signed out, compiling, in play mode, during a legacy hand-off or while the window is busy", Blocked);
         check("import pick: newest usable Unity request; another target, unknown kind, missing subject, expired or skipped ones are passed over", Pick);
         check("import confirm: the refund warning only for a never-downloaded purchase with Unity files, its own or through a license it grants (F7); Import goes on, Cancel declines, Not this project releases", Confirm);
@@ -22,15 +22,34 @@ internal static class ImportChecks
     private static void PollTiming()
     {
         const long t = 1000000;
-        Require(ImportRequestLogic.Due(ImportRequestLogic.Trigger.EditorFocus, false, t, 0));
-        Require(!ImportRequestLogic.Due(ImportRequestLogic.Trigger.EditorFocus, true, t, t - 14));
-        Require(ImportRequestLogic.Due(ImportRequestLogic.Trigger.EditorFocus, false, t, t - 15));
-        Require(!ImportRequestLogic.Due(ImportRequestLogic.Trigger.WindowFocus, true, t, t - 10));
-        Require(ImportRequestLogic.Due(ImportRequestLogic.Trigger.WindowFocus, true, t, t - 16));
-        Require(!ImportRequestLogic.Due(ImportRequestLogic.Trigger.Load, true, t, t - 5));
-        Require(!ImportRequestLogic.Due(ImportRequestLogic.Trigger.Periodic, true, t, t - 59));
-        Require(ImportRequestLogic.Due(ImportRequestLogic.Trigger.Periodic, true, t, t - 60));
-        Require(!ImportRequestLogic.Due(ImportRequestLogic.Trigger.Periodic, false, t, t - 600));
+        var P = ImportRequestLogic.Trigger.Periodic;
+        Require(ImportRequestLogic.Due(ImportRequestLogic.Trigger.EditorFocus, false, true, 0, t, 0));
+        Require(!ImportRequestLogic.Due(ImportRequestLogic.Trigger.EditorFocus, true, true, 0, t, t - 14));
+        Require(ImportRequestLogic.Due(ImportRequestLogic.Trigger.EditorFocus, false, true, 0, t, t - 15));
+        Require(!ImportRequestLogic.Due(ImportRequestLogic.Trigger.WindowFocus, true, true, 0, t, t - 10));
+        Require(ImportRequestLogic.Due(ImportRequestLogic.Trigger.WindowFocus, true, true, 0, t, t - 16));
+        Require(!ImportRequestLogic.Due(ImportRequestLogic.Trigger.Load, true, true, 0, t, t - 5));
+        Require(!ImportRequestLogic.Due(P, true, true, 0, t, t - 59));
+        Require(ImportRequestLogic.Due(P, true, true, 0, t, t - 60));
+        Require(!ImportRequestLogic.Due(P, false, true, 0, t, t - 600));
+        // Editor in the background: no periodic poll however long it has been; a focus trigger is not held back.
+        Require(!ImportRequestLogic.Due(P, true, false, 0, t, t - 6000));
+        Require(ImportRequestLogic.Due(ImportRequestLogic.Trigger.WindowFocus, true, false, 0, t, t - 16));
+        // Backoff 60 -> 120 -> 300 s.
+        Require(!ImportRequestLogic.Due(P, true, true, 1, t, t - 119));
+        Require(ImportRequestLogic.Due(P, true, true, 1, t, t - 120));
+        Require(!ImportRequestLogic.Due(P, true, true, 2, t, t - 299));
+        Require(ImportRequestLogic.Due(P, true, true, 2, t, t - 300));
+        Require(!ImportRequestLogic.Due(P, true, true, 9, t, t - 299));
+        Require(ImportRequestLogic.PeriodFor(0) == 60);
+        Require(ImportRequestLogic.PeriodFor(1) == 120);
+        Require(ImportRequestLogic.PeriodFor(2) == 300);
+        Require(ImportRequestLogic.PeriodFor(7) == 300);
+        // Streak: empty answers climb and stop at 2, a found request resets.
+        Require(ImportRequestLogic.NextEmptyStreak(0, false) == 1);
+        Require(ImportRequestLogic.NextEmptyStreak(1, false) == 2);
+        Require(ImportRequestLogic.NextEmptyStreak(2, false) == 2);
+        Require(ImportRequestLogic.NextEmptyStreak(2, true) == 0);
     }
 
     private static void Blocked()

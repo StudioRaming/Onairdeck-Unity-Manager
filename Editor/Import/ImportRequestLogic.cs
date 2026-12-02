@@ -77,8 +77,10 @@ namespace OnAirDeck.UnityManager
     {
         /// <summary>The contract's floor: never list more often than every 15 s.</summary>
         public const long MinPollGapSeconds = 15;
-        /// <summary>The list is polled every 60 s while the window is open.</summary>
+        /// <summary>The periodic poll while the window is open and the editor is in front: 60 s, then 120 s after one empty answer, then 300 s.</summary>
         public const long PeriodSeconds = 60;
+        public const long PeriodAfterOneEmptySeconds = 120;
+        public const long PeriodMaxSeconds = 300;
         /// <summary>The lease is 10 min; an install that runs longer renews it every 5 min.</summary>
         public const long RenewEverySeconds = 300;
         /// <summary>A record older than a day is not posted any more (the server expired it long ago).</summary>
@@ -97,12 +99,29 @@ namespace OnAirDeck.UnityManager
 
         internal enum Trigger { EditorFocus, WindowFocus, Periodic, Load }
 
-        /// <summary>True when a poll may start now. Every trigger respects the 15 s floor; the periodic one runs only with the window open.</summary>
-        public static bool Due(Trigger trigger, bool windowOpen, long now, long lastPoll)
+        /// <summary>The wait before the next periodic poll after <paramref name="emptyStreak"/> empty answers in a row (0: 60 s, 1: 120 s, 2 or more: 300 s).</summary>
+        public static long PeriodFor(int emptyStreak)
+        {
+            if (emptyStreak <= 0) return PeriodSeconds;
+            return emptyStreak == 1 ? PeriodAfterOneEmptySeconds : PeriodMaxSeconds;
+        }
+
+        /// <summary>The empty-answer count after a poll: any request found resets it, an empty answer adds one (it stops growing at the cap).</summary>
+        public static int NextEmptyStreak(int emptyStreak, bool foundRequest)
+        {
+            if (foundRequest) return 0;
+            return emptyStreak >= 2 ? 2 : emptyStreak + 1;
+        }
+
+        /// <summary>
+        /// True when a poll may start now. Every trigger respects the 15 s floor; the periodic one runs only with the window open
+        /// and the editor in front (<paramref name="appActive"/>), and waits longer after empty answers (<paramref name="emptyStreak"/>).
+        /// </summary>
+        public static bool Due(Trigger trigger, bool windowOpen, bool appActive, int emptyStreak, long now, long lastPoll)
         {
             var gap = now - lastPoll;
             if (lastPoll > 0 && gap < MinPollGapSeconds) return false;
-            if (trigger == Trigger.Periodic) return windowOpen && (lastPoll <= 0 || gap >= PeriodSeconds);
+            if (trigger == Trigger.Periodic) return windowOpen && appActive && (lastPoll <= 0 || gap >= PeriodFor(emptyStreak));
             return true;
         }
 
