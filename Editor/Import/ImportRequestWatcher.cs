@@ -9,7 +9,8 @@ namespace OnAirDeck.UnityManager
 {
     /// <summary>
     /// The Unity half of the website's "Unity로 가져오기" button (contract v1, plugin-import-requests). There is no wake-up link
-    /// for Unity, so the Manager polls: when the editor regains focus, when the window is focused and every 60 s while it is open,
+    /// for Unity, so the Manager polls: when the editor regains focus, when the window is focused and every 60 s while it is open
+    /// and the editor is in front (120 s, then 300 s after empty answers; none in the background),
     /// never more often than every 15 s, signed in only, and not while scripts compile, play mode runs, a legacy hand-off waits or
     /// the window is busy. It claims the newest request, always asks in a dialog that names this project (Import / Not this project
     /// / Cancel), runs the window's own install path through <see cref="AtelierManagerApi.RunImport"/> and reports done, failed,
@@ -31,6 +32,8 @@ namespace OnAirDeck.UnityManager
         private static bool _renewing;
         private static bool _loadChecked;
         private static bool _focusRequested;
+        // Empty answers in a row while polling; any request, a window focus or a focus return resets it.
+        private static int _emptyStreak;
         // The request whose install runs now (renewed from the update tick without reading the file every frame).
         private static ImportClaim _running;
         // A request whose queued import or hand-off has not ended yet (phase "waiting"), checked from the update tick.
@@ -64,7 +67,7 @@ namespace OnAirDeck.UnityManager
             SaveClaim(claim);
         }
 
-        /// <summary>The window tells when it is open, so the 60 s poll runs only then.</summary>
+        /// <summary>The window tells when it is open, so the periodic poll runs only then.</summary>
         public static void SetWindowOpen(bool open)
         {
             _windowOpen = open;
@@ -111,7 +114,7 @@ namespace OnAirDeck.UnityManager
             var now = Now();
             long last;
             if (!long.TryParse(SessionState.GetString(LastPollKey, "0"), out last)) last = 0;
-            if (!ImportRequestLogic.Due(trigger, _windowOpen, now, last)) return;
+            if (!ImportRequestLogic.Due(trigger, _windowOpen, active, _emptyStreak, now, last)) return;
 
             var session = SessionStore.Load();
             var signedIn = session != null && !session.IsExpired && !string.IsNullOrEmpty(session.token);
@@ -121,6 +124,7 @@ namespace OnAirDeck.UnityManager
             if (blocked != null) return;
 
             _loadChecked = true;
+            if (_focusRequested) _emptyStreak = 0;
             _focusRequested = false;
             SessionState.SetString(LastPollKey, now.ToString());
             _busy = true;
@@ -159,6 +163,7 @@ namespace OnAirDeck.UnityManager
                 if (onLoad && !_windowOpen) return;   // the load check only finishes a held request; focus and the window poll for new ones
                 var list = await ImportRequestApi.ListAsync(token);
                 var request = ImportRequestLogic.Pick(list, DateTime.UtcNow, Skipped());
+                _emptyStreak = ImportRequestLogic.NextEmptyStreak(_emptyStreak, request != null);
                 if (request != null) await HandleAsync(token, request);
             }
             catch (SessionExpiredException)
