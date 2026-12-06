@@ -16,8 +16,9 @@ namespace OnAirDeck.UnityManager
     /// Split by responsibility: core and routing (this file), Session (sign in/out, load), Screens (full-window screens),
     /// List, Detail, Bars, Dialogs, Devices (device manager, limit screen, devices tab), Hover (thumbnail preview),
     /// Batch, Actions (download/install), Feedback (the ask screen), Packages (entry points from other packages).
-    /// Click handlers do their work through <see cref="Defer"/>, i.e. at the start of the next layout pass, so the control
-    /// list of one OnGUI call never differs between the layout and the repaint event.
+    /// Click handlers do their work through <see cref="Defer"/>, after the current OnGUI pass has finished, so modal dialogs
+    /// and other actions never run while a View's DrawRect method is in progress and the control list of one OnGUI call
+    /// never differs between the layout and the repaint event.
     /// </remarks>
     internal sealed partial class ManagerWindow : EditorWindow
     {
@@ -69,6 +70,7 @@ namespace OnAirDeck.UnityManager
         private MessageType _messageType = MessageType.None;
 
         private readonly Queue<Action> _deferred = new Queue<Action>();
+        [NonSerialized] private bool _deferredScheduled;
 
         [MenuItem("Window/Atelier Manager")]
         public static void Open()
@@ -158,6 +160,9 @@ namespace OnAirDeck.UnityManager
             CancelSignIn();
             CancelWork();
             StopConflictScan();
+            EditorApplication.delayCall -= RunDeferredAfterGUI;
+            _deferredScheduled = false;
+            _deferred.Clear();
             EditorApplication.update -= SignInTick;
             OnDisableAutoUpdate();
             UnhookHandoff();
@@ -266,22 +271,39 @@ namespace OnAirDeck.UnityManager
 
         // ------------------------------------------------------------ deferred clicks
 
-        /// <summary>Runs <paramref name="action"/> at the start of the next layout pass (never in the middle of a draw).</summary>
+        /// <summary>Runs <paramref name="action"/> after the current OnGUI pass (never in the middle of a draw).</summary>
         private void Defer(Action action)
         {
             _deferred.Enqueue(action);
             Repaint();
         }
 
+        /// <summary>Called from the layout pass: only schedules the queue, the actions run from the editor's delayCall.</summary>
         private void RunDeferred()
         {
-            while (_deferred.Count > 0)
+            if (_deferred.Count == 0 || _deferredScheduled) return;
+            _deferredScheduled = true;
+            EditorApplication.delayCall += RunDeferredAfterGUI;
+        }
+
+        private void RunDeferredAfterGUI()
+        {
+            EditorApplication.delayCall -= RunDeferredAfterGUI;
+            if (this == null) { _deferredScheduled = false; return; }
+
+            try
             {
-                var action = _deferred.Dequeue();
-                try { action(); }
-                catch (ExitGUIException) { throw; }
-                catch (Exception e) { Debug.LogWarning(OnAirDeckConfig.LogPrefix + "Window action failed: " + e.Message); }
+                while (_deferred.Count > 0)
+                {
+                    var action = _deferred.Dequeue();
+                    try { action(); }
+                    // Outside OnGUI nothing can catch it, and rethrowing would drop the rest of the queue.
+                    catch (ExitGUIException) { }
+                    catch (Exception e) { Debug.LogWarning(OnAirDeckConfig.LogPrefix + "Window action failed: " + e.Message); }
+                }
             }
+            finally { _deferredScheduled = false; }
+            if (this != null) Repaint();
         }
 
         // ------------------------------------------------------------ data
