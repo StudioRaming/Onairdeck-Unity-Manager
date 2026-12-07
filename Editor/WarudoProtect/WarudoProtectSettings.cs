@@ -87,7 +87,8 @@ namespace OnAirDeck.UnityManager.WarudoProtect
             if (string.Equals(folder, "Props", StringComparison.OrdinalIgnoreCase)) return "prop";
             if (string.Equals(folder, "Environments", StringComparison.OrdinalIgnoreCase)) return "environment";
             if (string.Equals(folder, "Characters", StringComparison.OrdinalIgnoreCase)) return "character";
-            return null;
+            // Any other folder (a build tool's staging folder, a custom output folder): ask the file itself.
+            return WarudoModKind.Infer(builtFile);
         }
     }
 }
