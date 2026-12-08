@@ -80,7 +80,8 @@ namespace OnAirDeck.UnityManager.WarudoProtect
                 EditorGUILayout.BeginVertical(EditorStyles.helpBox);
                 EditorGUI.BeginChangeCheck();
                 EditorGUILayout.BeginHorizontal();
-                e.enabled = EditorGUILayout.ToggleLeft(WarudoProtectText.Protect, e.enabled, GUILayout.Width(80));
+                // Show what a build will do (an old auto-registered entry is enabled but quiet), so the box never claims protection that does not happen.
+                e.enabled = EditorGUILayout.ToggleLeft(WarudoProtectText.Protect, WarudoProtectSettings.IsProtected(e), GUILayout.Width(80));
                 EditorGUILayout.LabelField(e.mod_name, EditorStyles.boldLabel);
                 if (GUILayout.Button(WarudoProtectText.Remove, GUILayout.Width(70))) removeAt = i;
                 EditorGUILayout.EndHorizontal();
