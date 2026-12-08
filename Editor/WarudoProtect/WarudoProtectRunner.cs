@@ -17,6 +17,11 @@ namespace OnAirDeck.UnityManager.WarudoProtect
         // several times: a file is handled once per (path, write time).
         private static readonly Dictionary<string, DateTime> Handled = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
 
+        private static readonly HashSet<string> WarnedUnknown = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>Tests: forget what this session already handled and warned about.</summary>
+        internal static void ResetSession() { Handled.Clear(); WarnedUnknown.Clear(); }
+
         public static void OnModBuilt(string builtFile)
         {
             try
@@ -32,15 +37,17 @@ namespace OnAirDeck.UnityManager.WarudoProtect
                 var entry = WarudoProtectSettings.Find(data, mod);
                 if (entry == null)
                 {
-                    // v3 needs no input: a mod built for the first time is protected right away (owner 2026-11-17).
-                    // The plain .warudo stays next to it, so turning protection off later loses nothing.
-                    entry = new WarudoProtectEntry { mod_name = mod, enabled = true, kind = "auto", title = mod };
+                    // Opt-in (owner 2026-12-08): someone who never asked for protection builds in silence, no entry, no file.
+                    // The project switch "protect what I build" registers a first-time mod and locks it (the plain .warudo
+                    // stays next to it, so turning protection off later loses nothing).
+                    if (!data.protect_new_builds) return;
+                    entry = new WarudoProtectEntry { mod_name = mod, enabled = true, kind = "auto", title = mod, user_set = true };
                     data.entries.Add(entry);
                     WarudoProtectSettings.Save(data);
                     Debug.Log(WarudoProtectText.NewModRegistered(mod));
                 }
-                if (!entry.enabled) return;
-                Lock(builtFile, entry, true);
+                if (!WarudoProtectSettings.IsProtected(entry)) return;
+                Lock(builtFile, entry, true, false);
             }
             catch (Exception e)
             {
@@ -52,13 +59,16 @@ namespace OnAirDeck.UnityManager.WarudoProtect
         public static string LastLocked { get; private set; }
 
         /// <summary>Locks <paramref name="builtFile"/> with <paramref name="entry"/>; returns the .srlock path or null.</summary>
-        public static string Lock(string builtFile, WarudoProtectEntry entry, bool notify)
+        public static string Lock(string builtFile, WarudoProtectEntry entry, bool notify, bool askedByPerson = true)
         {
             string mod = Path.GetFileNameWithoutExtension(builtFile);
             string kind = WarudoProtectSettings.ResolveKind(entry, builtFile);
             if (kind == null)
             {
-                Debug.LogError(WarudoProtectText.NotReady(mod, WarudoProtectText.KindUnknown));
+                // A person pressing "lock an already built .warudo" gets an error. A build the person asked to protect but
+                // whose kind nothing tells gets one warning per mod and editor session, never a red line on every build.
+                if (askedByPerson) Debug.LogError(WarudoProtectText.NotReady(mod, WarudoProtectText.KindUnknown));
+                else if (WarnedUnknown.Add(mod)) Debug.LogWarning(WarudoProtectText.NotReady(mod, WarudoProtectText.KindUnknown));
                 return null;
             }
             string output = Path.Combine(Path.GetDirectoryName(builtFile) ?? ".", mod + SrLockWriter.Extension);
