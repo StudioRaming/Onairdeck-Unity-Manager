@@ -11,21 +11,22 @@ namespace OnAirDeck.UnityManager.WarudoProtect
             get
             {
                 return Pick(
-                    "Warudo/Build Mod 가 끝나면 같은 폴더에 .srlock 파일이 함께 만들어집니다(새 모드는 자동으로 보호). 판매 파일로는 .srlock 만 올리세요. 라이선스 입력은 필요 없습니다: 그 파일이 들어 있는 상품을 산 사람(묶음 상품 포함)이 아틀리에 매니저에 로그인하면 WARUDO 에서 열 수 있습니다.",
-                    "Warudo/Build Mod also writes a .srlock file next to the .warudo (new mods are protected automatically). Upload only the .srlock as the product file. No license id is needed: buyers of any product carrying the file (bundles included) open it in WARUDO while signed in to the Atelier Manager.",
-                    "Warudo/Build Mod の完了時に同じフォルダーへ .srlock ファイルも作成されます(新しいモッドは自動で保護)。販売ファイルには .srlock だけをアップロードしてください。ライセンスの入力は不要です: そのファイルを含む商品(セット商品を含む)の購入者がアトリエマネージャーにログインすると WARUDO で開けます。");
+                    "보호를 켠 모드는 Warudo/Build Mod 가 끝나면 같은 폴더에 .srlock 파일이 함께 만들어집니다(아래 스위치를 켜거나 모드별로 켜세요. 켜지 않으면 아무것도 만들지 않습니다). 판매 파일로는 .srlock 만 올리세요. 라이선스 입력은 필요 없습니다: 그 파일이 들어 있는 상품을 산 사람(묶음 상품 포함)이 아틀리에 매니저에 로그인하면 WARUDO 에서 열 수 있습니다.",
+                    "For mods you turn protection on for, Warudo/Build Mod also writes a .srlock file next to the .warudo (use the switch below or turn it on per mod; with neither, nothing is written). Upload only the .srlock as the product file. No license id is needed: buyers of any product carrying the file (bundles included) open it in WARUDO while signed in to the Atelier Manager.",
+                    "保護をオンにしたモッドは Warudo/Build Mod の完了時に同じフォルダーへ .srlock ファイルも作成されます(下のスイッチか、モッドごとにオンにしてください。どちらもオフなら何も作成しません)。販売ファイルには .srlock だけをアップロードしてください。ライセンスの入力は不要です: そのファイルを含む商品(セット商品を含む)の購入者がアトリエマネージャーにログインすると WARUDO で開けます。");
             }
         }
         public static string NoUMod { get { return Pick("이 프로젝트에서 WARUDO SDK(UMod)를 찾지 못했습니다. WARUDO 모드 프로젝트에서 여세요.", "WARUDO SDK (UMod) was not found in this project. Open this in a WARUDO mod project.", "このプロジェクトに WARUDO SDK (UMod) が見つかりません。WARUDO モッドプロジェクトで開いてください。"); } }
         public static string HookOff { get { return Pick("빌드 훅이 아직 꺼져 있습니다.", "The build hook is not active yet.", "ビルドフックはまだ無効です。"); } }
-        public static string HookOn { get { return Pick("빌드 훅 켜짐: Build Mod 가 끝날 때마다 보호 파일을 만듭니다.", "Build hook active: every Build Mod writes the protected file.", "ビルドフック有効: Build Mod のたびに保護ファイルを作成します。"); } }
+        public static string HookOn { get { return Pick("빌드 훅 켜짐: 보호를 켠 모드는 Build Mod 가 끝나면 보호 파일이 만들어집니다.", "Build hook active: a mod with protection on gets its protected file when Build Mod finishes.", "ビルドフック有効: 保護をオンにしたモッドは Build Mod の完了時に保護ファイルが作成されます。"); } }
         public static string EnableHook { get { return Pick("빌드 훅 켜기 (스크립트 다시 컴파일)", "Turn on the build hook (recompiles scripts)", "ビルドフックを有効にする(スクリプト再コンパイル)"); } }
         public static string Guide { get { return Pick("가이드 보기", "Open the guide", "ガイドを見る"); } }
+        public static string ProtectNewBuilds { get { return Pick("내가 빌드하는 새 모드를 보호하기 (끄면 아무것도 만들지 않음)", "Protect the new mods I build (off: nothing is written)", "新しくビルドするモッドを保護する(オフなら何も作成しません)"); } }
         public static string Mods { get { return Pick("모드", "Mods", "モッド"); } }
-        public static string NoMods { get { return Pick("아직 등록된 모드가 없습니다. 한 번 빌드하면 자동으로 목록에 올라옵니다.", "No mods yet. A build adds its mod here automatically.", "まだモッドがありません。一度ビルドすると自動で追加されます。"); } }
+        public static string NoMods { get { return Pick("아직 등록된 모드가 없습니다. 위 스위치를 켜고 빌드하거나 아래에서 모드 이름으로 추가하세요.", "No mods yet. Turn on the switch above and build, or add one by name below.", "まだモッドがありません。上のスイッチをオンにしてビルドするか、下でモッド名を追加してください。"); } }
         public static string Protect { get { return Pick("보호", "Protect", "保護"); } }
         public static string Kind { get { return Pick("종류", "Kind", "種類"); } }
-        public static string KindAuto { get { return Pick("자동 (출력 폴더)", "Auto (output folder)", "自動(出力フォルダー)"); } }
+        public static string KindAuto { get { return Pick("자동 (폴더·빌드 파일에서 판별)", "Auto (from folder or built file)", "自動(フォルダー・ビルドファイルから判定)"); } }
         public static string KindProp { get { return Pick("소품", "Prop", "小物"); } }
         public static string KindEnvironment { get { return Pick("배경", "Environment", "背景"); } }
         public static string KindCharacter { get { return Pick("캐릭터", "Character", "キャラクター"); } }

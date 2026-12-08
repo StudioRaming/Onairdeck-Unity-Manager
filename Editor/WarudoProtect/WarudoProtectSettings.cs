@@ -18,12 +18,18 @@ namespace OnAirDeck.UnityManager.WarudoProtect
         public string kind = "auto";
         /// <summary>The name buyers see in WARUDO's list; empty = the mod name.</summary>
         public string title;
+        /// <summary>True once a person chose this entry (window toggle, kind, name, "lock an already built .warudo"). Entries the
+        /// build hook registered by itself before protection became opt-in lack it and stay quiet (see IsProtected).</summary>
+        public bool user_set;
     }
 
     [Serializable]
     internal sealed class WarudoProtectSettingsData
     {
         public int v = 1;
+        /// <summary>"Protect what I build": a first-time mod is registered and locked on its build. Off by default: a build
+        /// by someone who never asked for protection writes nothing and logs nothing.</summary>
+        public bool protect_new_builds;
         public List<WarudoProtectEntry> entries = new List<WarudoProtectEntry>();
     }
 
@@ -35,9 +41,26 @@ namespace OnAirDeck.UnityManager.WarudoProtect
     {
         public const string FileName = "AtelierWarudoProtect.json";
 
+        /// <summary>Tests point the settings at a temp file.</summary>
+        internal static string FilePathOverride;
+
         public static string FilePath
         {
-            get { return Path.Combine(Path.GetDirectoryName(Application.dataPath) ?? ".", "ProjectSettings", FileName); }
+            get { if (FilePathOverride != null) return FilePathOverride; return Path.Combine(Path.GetDirectoryName(Application.dataPath) ?? ".", "ProjectSettings", FileName); }
+        }
+
+        /// <summary>
+        /// Whether a build of this mod gets a .srlock. Needs the entry on AND a person's choice behind it. Settings files written
+        /// while the hook still auto-registered every first build hold entries with enabled=true, kind "auto", title = mod name
+        /// and no user_set: they cannot be told from an untouched click, so they stay quiet. An entry with a real kind or a
+        /// different title was set by hand and keeps working.
+        /// </summary>
+        public static bool IsProtected(WarudoProtectEntry entry)
+        {
+            if (entry == null || !entry.enabled) return false;
+            if (entry.user_set) return true;
+            if (SrLockWriter.IsKind(entry.kind)) return true;
+            return !string.IsNullOrEmpty(entry.title) && !string.Equals(entry.title, entry.mod_name, StringComparison.Ordinal);
         }
 
         public static WarudoProtectSettingsData Load()
@@ -87,7 +110,8 @@ namespace OnAirDeck.UnityManager.WarudoProtect
             if (string.Equals(folder, "Props", StringComparison.OrdinalIgnoreCase)) return "prop";
             if (string.Equals(folder, "Environments", StringComparison.OrdinalIgnoreCase)) return "environment";
             if (string.Equals(folder, "Characters", StringComparison.OrdinalIgnoreCase)) return "character";
-            return null;
+            // Any other folder (a build tool's staging folder, a custom output folder): ask the file itself.
+            return WarudoModKind.Infer(builtFile);
         }
     }
 }

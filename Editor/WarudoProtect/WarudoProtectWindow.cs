@@ -64,8 +64,11 @@ namespace OnAirDeck.UnityManager.WarudoProtect
             }
 
             EditorGUILayout.Space();
-            EditorGUILayout.LabelField(WarudoProtectText.Mods, EditorStyles.boldLabel);
             bool changed = false;
+            EditorGUI.BeginChangeCheck();
+            data.protect_new_builds = EditorGUILayout.ToggleLeft(WarudoProtectText.ProtectNewBuilds, data.protect_new_builds);
+            if (EditorGUI.EndChangeCheck()) changed = true;
+            EditorGUILayout.LabelField(WarudoProtectText.Mods, EditorStyles.boldLabel);
             int removeAt = -1;
             string[] kindLabels = { WarudoProtectText.KindAuto, WarudoProtectText.KindProp, WarudoProtectText.KindEnvironment, WarudoProtectText.KindCharacter };
 
@@ -77,7 +80,8 @@ namespace OnAirDeck.UnityManager.WarudoProtect
                 EditorGUILayout.BeginVertical(EditorStyles.helpBox);
                 EditorGUI.BeginChangeCheck();
                 EditorGUILayout.BeginHorizontal();
-                e.enabled = EditorGUILayout.ToggleLeft(WarudoProtectText.Protect, e.enabled, GUILayout.Width(80));
+                // Show what a build will do (an old auto-registered entry is enabled but quiet), so the box never claims protection that does not happen.
+                e.enabled = EditorGUILayout.ToggleLeft(WarudoProtectText.Protect, WarudoProtectSettings.IsProtected(e), GUILayout.Width(80));
                 EditorGUILayout.LabelField(e.mod_name, EditorStyles.boldLabel);
                 if (GUILayout.Button(WarudoProtectText.Remove, GUILayout.Width(70))) removeAt = i;
                 EditorGUILayout.EndHorizontal();
@@ -85,7 +89,7 @@ namespace OnAirDeck.UnityManager.WarudoProtect
                 int k = System.Array.IndexOf(KindValues, string.IsNullOrEmpty(e.kind) ? "auto" : e.kind);
                 e.kind = KindValues[EditorGUILayout.Popup(WarudoProtectText.Kind, k < 0 ? 0 : k, kindLabels)];
                 e.title = EditorGUILayout.TextField(WarudoProtectText.Title, e.title ?? "");
-                if (EditorGUI.EndChangeCheck()) changed = true;
+                if (EditorGUI.EndChangeCheck()) { e.user_set = true; changed = true; }
                 EditorGUILayout.EndVertical();
             }
             EditorGUILayout.EndScrollView();
@@ -104,7 +108,7 @@ namespace OnAirDeck.UnityManager.WarudoProtect
                 if (GUILayout.Button(WarudoProtectText.AddMod, GUILayout.Width(170)))
                 {
                     string name = newModName.Trim();
-                    data.entries.Add(new WarudoProtectEntry { mod_name = name, enabled = true, kind = "auto", title = name });
+                    data.entries.Add(new WarudoProtectEntry { mod_name = name, enabled = true, kind = "auto", title = name, user_set = true });
                     newModName = "";
                     changed = true;
                 }
@@ -134,10 +138,16 @@ namespace OnAirDeck.UnityManager.WarudoProtect
             var entry = WarudoProtectSettings.Find(data, mod);
             if (entry == null)
             {
-                entry = new WarudoProtectEntry { mod_name = mod, enabled = true, kind = "auto", title = mod };
+                entry = new WarudoProtectEntry { mod_name = mod, enabled = true, kind = "auto", title = mod, user_set = true };
                 data.entries.Add(entry);
                 WarudoProtectSettings.Save(data);
                 Debug.Log(WarudoProtectText.NewModRegistered(mod));
+            }
+            else if (!entry.user_set)
+            {
+                entry.enabled = true;
+                entry.user_set = true;
+                WarudoProtectSettings.Save(data);
             }
             WarudoProtectRunner.Lock(file, entry, true);
         }
