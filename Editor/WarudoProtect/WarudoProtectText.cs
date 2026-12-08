@@ -18,7 +18,7 @@ namespace OnAirDeck.UnityManager.WarudoProtect
         }
         public static string NoUMod { get { return Pick("이 프로젝트에서 WARUDO SDK(UMod)를 찾지 못했습니다. WARUDO 모드 프로젝트에서 여세요.", "WARUDO SDK (UMod) was not found in this project. Open this in a WARUDO mod project.", "このプロジェクトに WARUDO SDK (UMod) が見つかりません。WARUDO モッドプロジェクトで開いてください。"); } }
         public static string HookOff { get { return Pick("빌드 훅이 아직 꺼져 있습니다.", "The build hook is not active yet.", "ビルドフックはまだ無効です。"); } }
-        public static string HookOn { get { return Pick("빌드 훅 켜짐: Build Mod 가 끝날 때마다 보호 파일을 만듭니다.", "Build hook active: every Build Mod writes the protected file.", "ビルドフック有効: Build Mod のたびに保護ファイルを作成します。"); } }
+        public static string HookOn { get { return Pick("빌드 훅 켜짐: 보호를 켠 모드는 Build Mod 가 끝나면 보호 파일이 만들어집니다.", "Build hook active: a mod with protection on gets its protected file when Build Mod finishes.", "ビルドフック有効: 保護をオンにしたモッドは Build Mod の完了時に保護ファイルが作成されます。"); } }
         public static string EnableHook { get { return Pick("빌드 훅 켜기 (스크립트 다시 컴파일)", "Turn on the build hook (recompiles scripts)", "ビルドフックを有効にする(スクリプト再コンパイル)"); } }
         public static string Guide { get { return Pick("가이드 보기", "Open the guide", "ガイドを見る"); } }
         public static string ProtectNewBuilds { get { return Pick("내가 빌드하는 새 모드를 보호하기 (끄면 아무것도 만들지 않음)", "Protect the new mods I build (off: nothing is written)", "新しくビルドするモッドを保護する(オフなら何も作成しません)"); } }
@@ -26,7 +26,7 @@ namespace OnAirDeck.UnityManager.WarudoProtect
         public static string NoMods { get { return Pick("아직 등록된 모드가 없습니다. 위 스위치를 켜고 빌드하거나 아래에서 모드 이름으로 추가하세요.", "No mods yet. Turn on the switch above and build, or add one by name below.", "まだモッドがありません。上のスイッチをオンにしてビルドするか、下でモッド名を追加してください。"); } }
         public static string Protect { get { return Pick("보호", "Protect", "保護"); } }
         public static string Kind { get { return Pick("종류", "Kind", "種類"); } }
-        public static string KindAuto { get { return Pick("자동 (출력 폴더)", "Auto (output folder)", "自動(出力フォルダー)"); } }
+        public static string KindAuto { get { return Pick("자동 (폴더·빌드 파일에서 판별)", "Auto (from folder or built file)", "自動(フォルダー・ビルドファイルから判定)"); } }
         public static string KindProp { get { return Pick("소품", "Prop", "小物"); } }
         public static string KindEnvironment { get { return Pick("배경", "Environment", "背景"); } }
         public static string KindCharacter { get { return Pick("캐릭터", "Character", "キャラクター"); } }
