@@ -94,6 +94,7 @@
     <Compile Include="../../Editor/Packages/Removal.cs" />
     <Compile Include="../../Editor/Packages/AtomicFile.cs" />
     <Compile Include="../../Editor/Packages/GuidCollisions.cs" />
+    <Compile Include="../../Editor/Packages/AssemblyNameCollisions.cs" />
     <Compile Include="../../Editor/Packages/JsonWriter.cs" />
     <Compile Include="../../Editor/Packages/PackageInstallException.cs" />
     <Compile Include="../../Editor/Packages/PackageTransaction.cs" />
