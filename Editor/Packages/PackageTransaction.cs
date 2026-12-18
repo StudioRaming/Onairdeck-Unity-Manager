@@ -184,6 +184,8 @@ namespace OnAirDeck.UnityManager
             }
             var collisions = GuidCollisions.Scan(projectRoot, guids, targets);
             if (collisions.Count > 0) throw new PackageInstallException(GuidCollisions.Refusal(collisions));
+            // Same assembly name under Assets/ (other GUIDs): the editor would stop on it, so refuse before any file moves.
+            AssemblyNameCollisions.ThrowIfAny(projectRoot, items);
 
             var stageFolder = Path.Combine(StageRoot(projectRoot), "stage-" + Guid.NewGuid().ToString("N"));
             var journal = new Journal { StageFolder = stageFolder };
