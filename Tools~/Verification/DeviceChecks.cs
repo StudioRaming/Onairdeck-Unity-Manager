@@ -12,6 +12,8 @@ internal static class DeviceChecks
         check("device name: truncated to 64 before escaping, then escaped", NameTruncation);
         check("device name: surrogate pair is never split", NameSurrogates);
         check("device platform mapping", PlatformMapping);
+        check("machine hash is the other Manager's device hash for the same PC", MachineHashVector);
+        check("machine hash is left out when it says nothing new, and sent with the device hash only", MachineHashOmitted);
         check("409 device_limit parses licenses and devices", Parse409);
         check("409 device_limit tolerates missing arrays and fields", Parse409Sparse);
         check("426 maps to ManagerUpdateRequiredException", Parse426);
@@ -55,6 +57,49 @@ internal static class DeviceChecks
         Equal(new string('a', 62) + "%F0%9F%98%80", DeviceIdentityCore.Name(new string('a', 62) + "\U0001F600" + "tail"));
         // A lone surrogate in the source must not throw.
         Equal("ab", DeviceIdentityCore.Name("a\uD83Db"));
+    }
+
+    private static void MachineHashVector()
+    {
+        Equal("X-OnAirDeck-Machine", DeviceIdentityCore.MachineHeaderName);
+        // node: createHash('sha256').update('onairdeck-device-v1|' + machineGuid, 'utf8').digest('hex') (the WARUDO Atelier Manager's device id)
+        const string device = "63b34489a5d1fccc3313591f00d996d75cf72fd791a406efb1115cb315f450f9";
+        Equal("148417f9ecbadcab2e4961599d258cd2b4b16ffc9df85d012e4215c3aa4fe745", DeviceIdentityCore.MachineHash("4c4c4544-0042-3510-8056-b7c04f4d3732", "", device));
+        // the id is hashed as it is stored: no case change
+        Equal("9a7a2a107df2fc05f5d8acc0875c0ef07905ff8599762967fe8070923d51a040", DeviceIdentityCore.MachineHash("ABCDEF12-3456-7890-abcd-ef1234567890", null, device));
+        // read like the other Manager reads it: the first run of non-blank characters
+        Equal("4c4c4544-0042-3510-8056-b7c04f4d3732", DeviceIdentityCore.MachineId("  4c4c4544-0042-3510-8056-b7c04f4d3732\r\n"));
+        Equal("abc", DeviceIdentityCore.MachineId("abc def"));
+        Equal("148417f9ecbadcab2e4961599d258cd2b4b16ffc9df85d012e4215c3aa4fe745", DeviceIdentityCore.MachineHash(" 4c4c4544-0042-3510-8056-b7c04f4d3732 ", "", device));
+        // a dev salt (another simulated PC) changes the machine too, or the two simulated PCs would be one
+        Require(DeviceIdentityCore.MachineHash("4c4c4544-0042-3510-8056-b7c04f4d3732", "pc2", device) != DeviceIdentityCore.MachineHash("4c4c4544-0042-3510-8056-b7c04f4d3732", "", device));
+        Equal(64, DeviceIdentityCore.MachineHash("4c4c4544-0042-3510-8056-b7c04f4d3732", "pc2", device).Length);
+    }
+
+    private static void MachineHashOmitted()
+    {
+        const string device = "63b34489a5d1fccc3313591f00d996d75cf72fd791a406efb1115cb315f450f9";
+        Equal("", DeviceIdentityCore.MachineHash(null, "", device));
+        Equal("", DeviceIdentityCore.MachineHash("", "", device));
+        Equal("", DeviceIdentityCore.MachineHash("   ", "", device));
+        Equal("", DeviceIdentityCore.MachineId(null));
+        // the same value as the device hash would say nothing: not sent
+        Equal("", DeviceIdentityCore.MachineHash("abc123", "", DeviceIdentityCore.Hash("abc123")));
+        // DeviceIdentity is UnityEngine code (compile-checked only): the source is checked for how the header is sent
+        var source = System.IO.File.ReadAllText(System.IO.Path.Combine(RepoRoot(), "Editor", "Api", "DeviceIdentity.cs"));
+        Require(source.Contains("if (machine.Length > 0) request.SetRequestHeader(MachineHeader, machine);"));
+        Require(source.Contains("return device.Length == 0 ? \"\" : DeviceIdentityCore.MachineHash(RawMachineId, DevServer.DeviceSalt, device);"));
+        // the device hash itself is what licence files are bound to: its source and prefix are not touched
+        Require(source.Contains("private static readonly string RawId = SystemInfo.deviceUniqueIdentifier;"));
+        Equal("onairdeck-device-v1|", DeviceIdentityCore.HashPrefix);
+    }
+
+    private static string RepoRoot()
+    {
+        var dir = AppContext.BaseDirectory;
+        while (dir != null && !System.IO.File.Exists(System.IO.Path.Combine(dir, "package.json"))) dir = System.IO.Path.GetDirectoryName(dir);
+        if (dir == null) throw new Exception("package.json not found above " + AppContext.BaseDirectory);
+        return dir;
     }
 
     private static void PlatformMapping()
