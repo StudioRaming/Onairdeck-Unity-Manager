@@ -69,7 +69,7 @@ namespace OnAirDeck.UnityManager
         public static string ChipBeta { get { return Pick("베타", "Beta", "ベータ"); } }
         public static string ChipPrerelease { get { return Pick("사전 공개", "Pre-release", "先行版"); } }
         public static string BGet { get { return Pick("받기", "Download", "ダウンロード"); } }
-        public static string BAgain { get { return Pick("다시 받기", "Download Again", "もう一度ダウンロード"); } }
+        public static string BAgain { get { return Pick("다시 설치", "Reinstall", "再インストール"); } }
         public static string BInst { get { return Pick("설치", "Install", "インストール"); } }
         public static string BUpd { get { return Pick("업데이트", "Update", "アップデート"); } }
         public static string PickVer { get { return Pick("버전 고르기", "Choose Version", "バージョンを選ぶ"); } }
