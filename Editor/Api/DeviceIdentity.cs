@@ -59,6 +59,7 @@ namespace OnAirDeck.UnityManager
         private static extern int RegGetValue(IntPtr key, string subKey, string value, uint flags, IntPtr type, StringBuilder data, ref uint dataBytes);
         private const int LocalMachineKey = unchecked((int)0x80000002);   // HKEY_LOCAL_MACHINE
         private const uint OnlyStrings = 0x00000002;                      // RRF_RT_REG_SZ
+        private const uint View64 = 0x00010000;                           // RRF_SUBKEY_WOW6464KEY
 #endif
 
         /// <summary>HKLM\SOFTWARE\Microsoft\Cryptography\MachineGuid. Never throws: without it the header is simply not sent.</summary>
@@ -67,11 +68,17 @@ namespace OnAirDeck.UnityManager
 #if UNITY_EDITOR_WIN
             try
             {
-                var data = new StringBuilder(256);
-                var bytes = (uint)(data.Capacity * 2);
+                // The 64-bit view first: it is where Windows keeps the value and what the other Manager reads, whatever
+                // this process is. Without the flag as a second try (a Windows that does not know it).
                 // Constants only: this runs from a static field initializer, before any static field declared below it is set.
-                var status = RegGetValue(new IntPtr(LocalMachineKey), "SOFTWARE\\Microsoft\\Cryptography", "MachineGuid", OnlyStrings, IntPtr.Zero, data, ref bytes);
-                return status == 0 ? data.ToString() : "";
+                foreach (var flags in new[] { OnlyStrings | View64, OnlyStrings })
+                {
+                    var data = new StringBuilder(256);
+                    var bytes = (uint)(data.Capacity * 2);
+                    var status = RegGetValue(new IntPtr(LocalMachineKey), "SOFTWARE\\Microsoft\\Cryptography", "MachineGuid", flags, IntPtr.Zero, data, ref bytes);
+                    if (status == 0) return data.ToString();
+                }
+                return "";
             }
             catch (Exception)
             {
