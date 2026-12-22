@@ -140,6 +140,8 @@ namespace OnAirDeck.UnityManager
             RestoreBatchRows();
             HookHandoff();
             OnEnableAutoUpdate();   // also asks the server on open, from its update tick (OnEnable runs inside a script reload too)
+            EditorApplication.update -= FirstLoadTick;
+            EditorApplication.update += FirstLoadTick;
             StartOrReuseConflictScan();
         }
 
@@ -164,6 +166,7 @@ namespace OnAirDeck.UnityManager
             _deferredScheduled = false;
             _deferred.Clear();
             EditorApplication.update -= SignInTick;
+            EditorApplication.update -= FirstLoadTick;
             OnDisableAutoUpdate();
             UnhookHandoff();
         }

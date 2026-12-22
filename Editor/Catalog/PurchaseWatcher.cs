@@ -34,6 +34,8 @@ namespace OnAirDeck.UnityManager
         public static IList<WatchedEntry> Unseen { get { return _unseen; } }
         public static int UnseenCount { get { return _unseen.Count; } }
         public static PurchasesResponse LastResponse { get; private set; }
+        /// <summary>A background refresh is on its way: the window waits for it instead of asking for the same list.</summary>
+        public static bool Busy { get { return _busy; } }
 
         static PurchaseWatcher()
         {
