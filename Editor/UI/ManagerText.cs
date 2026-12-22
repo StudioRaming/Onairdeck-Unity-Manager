@@ -131,6 +131,7 @@ namespace OnAirDeck.UnityManager
         public static string ChipDling { get { return Pick("받는 중", "Downloading", "ダウンロード中"); } }
         public static string ChipWait { get { return Pick("대기 중", "Waiting", "待機中"); } }
         public static string Rem { get { return Pick("빼기", "Remove", "外す"); } }
+        public static string MAcctTip { get { return Pick("계정 메뉴: 기기 관리, 언어, 로그아웃", "Account menu: devices, language, sign out", "アカウントメニュー: デバイス管理、言語、ログアウト"); } }
         public static string MAcctDev { get { return Pick("기기 관리", "Manage Devices", "デバイス管理"); } }
         public static string MAcctLang { get { return Pick("언어", "Language", "言語"); } }
         public static string MAcctWeb { get { return Pick("웹사이트", "Website", "ウェブサイト"); } }

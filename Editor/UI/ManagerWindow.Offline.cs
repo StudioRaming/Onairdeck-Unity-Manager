@@ -28,12 +28,9 @@ namespace OnAirDeck.UnityManager
         private void DrawOffline(Rect body)
         {
             BeginScreen(body);
+            DrawScreenTitle(ManagerText.OlTitle);
+            GUILayout.Space(SRMetrics.Space8);
             _detailScroll = GUILayout.BeginScrollView(_detailScroll);
-            GUILayout.BeginHorizontal();
-            GUILayout.Label(ManagerText.OlTitle, SRStyles.Title, GUILayout.ExpandWidth(true));
-            if (SRGui.Button(new GUIContent(ManagerText.OlBack), SRButtonKind.Ghost, SRButtonSize.Mini, GUILayout.ExpandWidth(false)))
-                Defer(() => { _view = (int)View.Main; });
-            GUILayout.EndHorizontal();
             GUILayout.Label(ManagerText.OlSub, SRStyles.MutedWrap);
             GUILayout.Space(SRMetrics.Space8);
 
