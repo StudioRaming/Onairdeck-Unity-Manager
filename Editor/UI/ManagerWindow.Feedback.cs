@@ -45,11 +45,7 @@ namespace OnAirDeck.UnityManager
         {
             if (_feedbackEnv == null) _feedbackEnv = FeedbackEnvironment.Collect();
             BeginScreen(body);
-            GUILayout.BeginHorizontal();
-            GUILayout.Label(ManagerText.AskTitle, SRStyles.Title, GUILayout.ExpandWidth(true));
-            if (SRGui.Button(new GUIContent(ManagerText.Back), SRButtonKind.Ghost, SRButtonSize.Mini, GUILayout.ExpandWidth(false)))
-                Defer(() => { _view = (int)View.Main; });
-            GUILayout.EndHorizontal();
+            DrawScreenTitle(ManagerText.AskTitle);
             GUILayout.Space(SRMetrics.Space8);
 
             if (_feedbackSentId != null)

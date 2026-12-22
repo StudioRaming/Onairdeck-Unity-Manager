@@ -69,7 +69,7 @@ namespace OnAirDeck.UnityManager
         public static string ChipBeta { get { return Pick("베타", "Beta", "ベータ"); } }
         public static string ChipPrerelease { get { return Pick("사전 공개", "Pre-release", "先行版"); } }
         public static string BGet { get { return Pick("받기", "Download", "ダウンロード"); } }
-        public static string BAgain { get { return Pick("다시 받기", "Download Again", "もう一度ダウンロード"); } }
+        public static string BAgain { get { return Pick("다시 설치", "Reinstall", "再インストール"); } }
         public static string BInst { get { return Pick("설치", "Install", "インストール"); } }
         public static string BUpd { get { return Pick("업데이트", "Update", "アップデート"); } }
         public static string PickVer { get { return Pick("버전 고르기", "Choose Version", "バージョンを選ぶ"); } }
@@ -131,6 +131,7 @@ namespace OnAirDeck.UnityManager
         public static string ChipDling { get { return Pick("받는 중", "Downloading", "ダウンロード中"); } }
         public static string ChipWait { get { return Pick("대기 중", "Waiting", "待機中"); } }
         public static string Rem { get { return Pick("빼기", "Remove", "外す"); } }
+        public static string MAcctTip { get { return Pick("계정 메뉴: 기기 관리, 언어, 로그아웃", "Account menu: devices, language, sign out", "アカウントメニュー: デバイス管理、言語、ログアウト"); } }
         public static string MAcctDev { get { return Pick("기기 관리", "Manage Devices", "デバイス管理"); } }
         public static string MAcctLang { get { return Pick("언어", "Language", "言語"); } }
         public static string MAcctWeb { get { return Pick("웹사이트", "Website", "ウェブサイト"); } }
