@@ -134,6 +134,19 @@ namespace OnAirDeck.UnityManager
         // ---------- the list ----------
 
         /// <summary>
+        /// Update tick while the window is open: loads the list when the window has none to show (just opened, a script
+        /// reload, just signed in). Background work like the watcher's refresh, so it never takes a released seat back.
+        /// Never called from OnEnable or OnFocus: those also run inside a script reload, where a web request crashed the editor.
+        /// </summary>
+        private void FirstLoadTick()
+        {
+            var signedIn = _session != null && !_signingIn && !_signingOut;
+            var busy = EditorApplication.isCompiling || EditorApplication.isUpdating;
+            if (!PurchaseWatcherLogic.WindowLoadDue(signedIn, _purchases != null || _licenses != null, _loading || PurchaseWatcher.Busy, _loadFailed, busy)) return;
+            LoadEntries(false);
+        }
+
+        /// <summary>
         /// Loads purchases and licenses. <paramref name="userInitiated"/> is true for a click on Refresh: its license renewal may take
         /// a released seat back (X-Atelier-Reactivate). The automatic load when the window opens is background work and never does.
         /// </summary>

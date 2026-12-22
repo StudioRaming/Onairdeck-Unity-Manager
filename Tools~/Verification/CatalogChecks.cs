@@ -28,6 +28,7 @@ internal static class CatalogChecks
         check("batch: device limit pauses, retry resumes the same item", BatchPauseResume);
         check("batch: cancel while paused skips the rest and clears the notice", BatchCancelPaused);
         check("purchase watcher (F5 I9): a window focus only marks the refresh; the update tick starts it once the editor is not compiling or importing", FocusRefreshDeferred);
+        check("first list: the window loads it itself when it has none (the watcher skips within 60 s of its last try)", WindowFirstLoad);
         check("v3: every request carries X-Atelier-Manager: 1", ManagerHeader);
         check("v3: plugin-purchases body with description, product_url, versions[] parses; older body keeps defaults", ParseV3Purchases);
         check("file versions: the install record decides new / latest / installed; an installed product without a record is unknown, not latest", FileVersionState);
@@ -691,6 +692,28 @@ internal static class CatalogChecks
         Equal(WatchTick.Wait, PurchaseWatcherLogic.NextTick(true, ref pending, false, true));
         Require(!pending);
         Equal(WatchTick.Refresh, PurchaseWatcherLogic.NextTick(false, ref pending, false, true));
+    }
+
+    private static void WindowFirstLoad()
+    {
+        // signed in, nothing to show, nothing running or failed, editor idle: the window asks itself
+        Require(PurchaseWatcherLogic.WindowLoadDue(true, false, false, false, false));
+        Require(!PurchaseWatcherLogic.WindowLoadDue(false, false, false, false, false));   // signed out
+        Require(!PurchaseWatcherLogic.WindowLoadDue(true, true, false, false, false));     // a list is shown
+        Require(!PurchaseWatcherLogic.WindowLoadDue(true, false, true, false, false));     // a load (its own or the watcher's) is running
+        Require(!PurchaseWatcherLogic.WindowLoadDue(true, false, false, true, false));     // failed: the error screen has the retry (no loop)
+        Require(!PurchaseWatcherLogic.WindowLoadDue(true, false, false, false, true));     // compiling or importing
+        // The case that left the window on "Loading": the watcher asked 20 s ago (editor focus), so it will not ask again
+        // for the newly opened window, and its 5-minute tick is not due.
+        Require(!PurchaseWatcherLogic.CanRefresh(true, 1020, 1000));
+        Require(!PurchaseWatcherLogic.PeriodicDue(true, 1020, 1000));
+        Require(PurchaseWatcherLogic.WindowLoadDue(true, false, false, false, false));
+        // The window hooks the tick while it is open, and the tick is the only caller that starts the first load.
+        var window = System.IO.File.ReadAllText(System.IO.Path.Combine(RepoRoot(), "Editor", "UI", "ManagerWindow.cs"));
+        Require(window.Contains("EditorApplication.update += FirstLoadTick;"));
+        Require(window.Contains("EditorApplication.update -= FirstLoadTick;\r\n            OnDisableAutoUpdate();") || window.Contains("EditorApplication.update -= FirstLoadTick;\n            OnDisableAutoUpdate();"));
+        var session = System.IO.File.ReadAllText(System.IO.Path.Combine(RepoRoot(), "Editor", "UI", "ManagerWindow.Session.cs"));
+        Require(session.Contains("_loading || PurchaseWatcher.Busy, _loadFailed, busy)) return;"));
     }
 
     private static string RepoRoot()

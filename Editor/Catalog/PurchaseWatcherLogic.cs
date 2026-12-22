@@ -47,6 +47,18 @@ namespace OnAirDeck.UnityManager
             return nowUnix - lastAttemptUnix >= MinIntervalSeconds;
         }
 
+        /// <summary>
+        /// The window loads its own first list: signed in, nothing to show yet, no load running (its own or the watcher's)
+        /// and none failed (the error screen has its own retry). The watcher alone is not enough for the first list: it
+        /// skips a refresh when it asked less than 60 s ago (an editor-focus refresh just before the window was opened) and
+        /// a failed background refresh is silent, so the window sat on "Loading" until the 5-minute tick or a Refresh click.
+        /// Update tick only, and not while the editor compiles or imports (<paramref name="editorBusy"/>).
+        /// </summary>
+        public static bool WindowLoadDue(bool signedIn, bool hasList, bool loading, bool loadFailed, bool editorBusy)
+        {
+            return signedIn && !hasList && !loading && !loadFailed && !editorBusy;
+        }
+
         /// <summary>The 5-minute tick while the window is open (still subject to <see cref="CanRefresh"/>).</summary>
         public static bool PeriodicDue(bool windowOpen, long nowUnix, long lastAttemptUnix)
         {
