@@ -222,16 +222,14 @@ namespace OnAirDeck.UnityManager
         private void DrawConflicts(Rect body)
         {
             BeginScreen(body);
-            GUILayout.BeginHorizontal();
-            GUILayout.Label(ManagerText.CfTitle, SRStyles.Title, GUILayout.ExpandWidth(true));
-            using (new GUIEnabledScope(!_scanning && !Busy))
+            DrawScreenTitle(ManagerText.CfTitle, () =>
             {
-                if (SRGui.Button(new GUIContent(ManagerText.CfRescan), SRButtonKind.Secondary, SRButtonSize.Mini, GUILayout.ExpandWidth(false)))
-                    Defer(StartConflictScan);
-            }
-            if (SRGui.Button(new GUIContent(ManagerText.Back), SRButtonKind.Ghost, SRButtonSize.Mini, GUILayout.ExpandWidth(false)))
-                Defer(() => { _view = (int)View.Main; });
-            GUILayout.EndHorizontal();
+                using (new GUIEnabledScope(!_scanning && !Busy))
+                {
+                    if (SRGui.Button(new GUIContent(ManagerText.CfRescan), SRButtonKind.Secondary, SRButtonSize.Mini, GUILayout.ExpandWidth(false)))
+                        Defer(StartConflictScan);
+                }
+            });
             GUILayout.Space(SRMetrics.Space8);
 
             _conflictScroll = GUILayout.BeginScrollView(_conflictScroll);

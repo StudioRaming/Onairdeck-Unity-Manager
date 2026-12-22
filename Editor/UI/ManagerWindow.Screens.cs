@@ -38,16 +38,52 @@ namespace OnAirDeck.UnityManager
                 return;
             }
 
-            var refresh = new Rect(tools.x, tools.y, tools.height, tools.height);
-            var account = new Rect(refresh.xMax + SRMetrics.Space4, tools.y, tools.xMax - refresh.xMax - SRMetrics.Space4, tools.height);
+            // The account button says whose account this is and looks like a button (outline, menu arrow). It is as wide
+            // as the name needs, up to about half the window, growing to the left of the header's tool area.
+            const float arrow = 12f;
+            var side = arrow + SRMetrics.Space8;   // the arrow's room on the right, mirrored on the left so the name stays centred
+            var name = string.IsNullOrEmpty(_session.email) ? ManagerText.LoggedIn : _session.email;
+            var widest = Mathf.Max(tools.width, Mathf.Min(280f, position.width * 0.5f)) - tools.height - SRMetrics.Space4;
+            var width = Mathf.Clamp(SRStyles.ButtonText.CalcSize(new GUIContent(name)).x + 2f * side, 72f, Mathf.Max(72f, widest));
+            var account = new Rect(tools.xMax - width, tools.y, width, tools.height);
+            var refresh = new Rect(account.x - SRMetrics.Space4 - tools.height, tools.y, tools.height, tools.height);
+            if (refresh.x < tools.x && Event.current.type == EventType.Repaint)
+            {
+                // The header drew its tagline up to the tool area: clear what the wider buttons now cover.
+                SRTheme.Fill(new Rect(refresh.x - SRMetrics.Space8, tools.y - 2f, tools.x - refresh.x + SRMetrics.Space8, tools.height + 4f), SRTheme.P.SurfaceApp);
+            }
             using (new GUIEnabledScope(!_loading && !Busy))
             {
                 if (SRGui.Button(refresh, new GUIContent("", ManagerText.RefreshTip), SRButtonKind.Ghost, SRButtonSize.Mini))
                     Defer(RefreshClicked);
             }
             DrawRefreshGlyph(refresh);
-            if (SRGui.Button(account, new GUIContent(ManagerText.LoggedIn, _session.email), SRButtonKind.Ghost, SRButtonSize.Mini))
+            var shown = SRGui.Fit(name, SRStyles.ButtonText, Mathf.Max(0f, account.width - 2f * side));
+            if (SRGui.Button(account, new GUIContent(shown, ManagerText.MAcctTip), SRButtonKind.Secondary, SRButtonSize.Mini))
                 ShowAccountMenu();
+            SRGui.Glyph(new Rect(account.xMax - SRMetrics.Space4 - arrow, account.y + (account.height - arrow) * 0.5f, arrow, arrow),
+                SRGlyph.ChevronDown, SRTheme.P.Text);
+        }
+
+        /// <summary>
+        /// The first row of a screen opened from the main window: the way back first (top left, a real button), then the
+        /// title, then what the screen adds on the right. Call it before the screen's scroll view so it never scrolls away.
+        /// </summary>
+        private void DrawScreenTitle(string title, Action drawRight = null)
+        {
+            GUILayout.BeginHorizontal();
+            var back = new GUIContent(ManagerText.Back);
+            var width = SRStyles.ButtonText.CalcSize(back).x + 2f * SRMetrics.Space12;
+            var rect = GUILayoutUtility.GetRect(width, SRMetrics.ButtonLarge, GUILayout.Width(width), GUILayout.Height(SRMetrics.ButtonLarge));
+            if (SRGui.Button(rect, back, SRButtonKind.Secondary, SRButtonSize.Large))
+                Defer(() => { _view = (int)View.Main; });
+            GUILayout.Space(SRMetrics.Space12);
+            GUILayout.BeginVertical();
+            GUILayout.Space(3f);   // the title's line sits in the middle of the taller button
+            GUILayout.Label(title, SRStyles.Title, GUILayout.ExpandWidth(true));
+            GUILayout.EndVertical();
+            if (drawRight != null) drawRight();
+            GUILayout.EndHorizontal();
         }
 
         /// <summary>Two arc segments with an arrow head, in the text color; the theme has no refresh glyph.</summary>
